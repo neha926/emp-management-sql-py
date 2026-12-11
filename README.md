@@ -7,6 +7,7 @@ A desktop employee management application built with Python, Tkinter, and SQLite
 - User registration and login
 - Password hashing with SHA-256
 - Add and delete employees
+- Edit selected employee details
 - View all employees
 - Filter employees in the IT department
 

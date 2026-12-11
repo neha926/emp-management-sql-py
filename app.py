@@ -89,6 +89,19 @@ def add_employee(name, salary, department):
         )
 
 
+def update_employee(employee_id, name, salary, department):
+    with connect_db() as conn:
+        cursor = conn.execute(
+            """
+            UPDATE employees
+            SET name = ?, salary = ?, department = ?
+            WHERE id = ?
+            """,
+            (name, salary, department, employee_id),
+        )
+        return cursor.rowcount > 0
+
+
 def delete_employee(employee_id):
     with connect_db() as conn:
         cursor = conn.execute(
@@ -167,13 +180,48 @@ else:
     st.subheader("Employees")
     employees = get_employees()
     if employees:
-        selected_id = st.selectbox(
-            "Select employee to delete",
+        selected_employee = st.selectbox(
+            "Select employee",
             employees,
             format_func=lambda employee: (
                 f"{employee[0]} - {employee[1]} ({employee[3]})"
             ),
         )
+
+        with st.form("edit_employee_form"):
+            st.write("Update selected employee")
+            employee_key = selected_employee[0]
+            updated_name = st.text_input(
+                "Name",
+                value=selected_employee[1],
+                key=f"edit_name_{employee_key}",
+            )
+            updated_salary = st.number_input(
+                "Salary",
+                min_value=0,
+                step=1000,
+                value=max(0, selected_employee[2] or 0),
+                key=f"edit_salary_{employee_key}",
+            )
+            updated_department = st.text_input(
+                "Department",
+                value=selected_employee[3] or "",
+                key=f"edit_department_{employee_key}",
+            )
+            update_submitted = st.form_submit_button("Save changes")
+        if update_submitted:
+            if not updated_name.strip() or not updated_department.strip():
+                st.warning("Enter a name and department.")
+            elif update_employee(
+                selected_employee[0],
+                updated_name.strip(),
+                int(updated_salary),
+                updated_department.strip(),
+            ):
+                st.success("Employee updated.")
+                st.rerun()
+            else:
+                st.error("Employee could not be found.")
 
         st.dataframe(
             {
@@ -187,7 +235,7 @@ else:
         )
 
         if st.button("Delete selected employee", type="primary"):
-            if delete_employee(selected_id[0]):
+            if delete_employee(selected_employee[0]):
                 st.success("Employee deleted.")
                 st.rerun()
     else:

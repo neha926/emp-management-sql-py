@@ -160,6 +160,20 @@ def delete_employee(employee_id):
     return deleted
 
 
+def update_employee(employee_id, name, salary, department):
+    conn = connect_db()
+    cursor = conn.cursor()
+    cursor.execute("""
+        UPDATE employees
+        SET name = ?, salary = ?, department = ?
+        WHERE id = ?
+    """, (name, salary, department, employee_id))
+    updated = cursor.rowcount > 0
+    conn.commit()
+    conn.close()
+    return updated
+
+
 # ==================================================
 # 8. GET EMPLOYEES
 # ==================================================
@@ -356,6 +370,10 @@ class CompanyApp:
         ttk.Button(
             content, text="Delete Selected", command=self.handle_delete_employee
         ).pack(anchor="e", pady=(8, 0))
+        ttk.Button(
+            content, text="Update Selected", command=self.handle_update_employee
+        ).pack(anchor="e", pady=(8, 0))
+        self.employee_table.bind("<<TreeviewSelect>>", self.load_selected_employee)
         self.refresh_employees()
 
     def add_labeled_entry(self, parent, label, column):
@@ -388,6 +406,45 @@ class CompanyApp:
             self.employee_table.delete(item)
         for employee in get_employees():
             self.employee_table.insert("", tk.END, values=employee)
+
+    def load_selected_employee(self, _event=None):
+        selected = self.employee_table.selection()
+        if not selected:
+            return
+
+        employee = self.employee_table.item(selected[0], "values")
+        for entry, value in zip(
+            (self.name_entry, self.salary_entry, self.department_entry),
+            employee[1:],
+        ):
+            entry.delete(0, tk.END)
+            entry.insert(0, value)
+
+    def handle_update_employee(self):
+        selected = self.employee_table.selection()
+        if not selected:
+            messagebox.showwarning("No selection", "Select an employee to update.")
+            return
+
+        employee = self.employee_table.item(selected[0], "values")
+        name = self.name_entry.get().strip()
+        salary = self.salary_entry.get().strip()
+        department = self.department_entry.get().strip()
+
+        if not name or not salary or not department:
+            messagebox.showwarning("Missing details", "Fill all employee fields.")
+            return
+        try:
+            salary = int(salary)
+        except ValueError:
+            messagebox.showwarning("Invalid salary", "Salary must be a number.")
+            return
+
+        if update_employee(int(employee[0]), name, salary, department):
+            self.refresh_employees()
+            for entry in (self.name_entry, self.salary_entry, self.department_entry):
+                entry.delete(0, tk.END)
+            messagebox.showinfo("Updated", "Employee updated successfully.")
 
     def handle_delete_employee(self):
         selected = self.employee_table.selection()
