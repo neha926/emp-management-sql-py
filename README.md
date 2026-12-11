@@ -16,8 +16,16 @@ A desktop employee management application built with Python, Tkinter, and SQLite
 
 ## Run
 
+### Desktop application
+
 ```powershell
 python project.py
 ```
 
 The application creates `company.db` automatically when it starts.
+
+### Streamlit web application
+
+```powershell
+python -m streamlit run app.py
+```
